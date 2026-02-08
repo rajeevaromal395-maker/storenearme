@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Community Store Manager</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 20px; line-height: 1.6; max-width: 900px; margin: auto; background: #f4f4f9; color: #333; }
+        .page { display: none; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .active { display: block; }
+        
+        /* Buttons */
+        .menu-btn { padding: 15px 25px; margin: 10px; cursor: pointer; border: none; border-radius: 8px; background: #007bff; color: white; transition: 0.3s; }
+        .save-btn { background: #28a745; color: white; padding: 12px; width: 100%; font-weight: bold; margin-top: 10px; border: none; border-radius: 5px; cursor: pointer; }
+        .reserve-btn { background: #ff9800; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; }
+        .sold-btn { background: #28a745; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; width: 100%; margin-top: 5px; }
+        .delete-btn { background: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; margin-left: 5px; }
+        .edit-btn { background: #007bff; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+        .back-btn { background: #6c757d; color: white; margin-bottom: 20px; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; }
+        
+        /* Inputs & Cards */
+        input { display: block; width: 100%; margin: 10px 0; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        .product-card { border: 1px solid #eee; padding: 20px; margin: 15px 0; border-radius: 8px; background: #fff; border-left: 5px solid #007bff; }
+        .reservation-card { border-left: 5px solid #d9534f; background: #fff5f5; }
+        .edit-section { background: #f9f9f9; padding: 15px; border-radius: 5px; margin-top: 10px; border: 1px dashed #ccc; }
+        
+        hr { margin: 30px 0; border: 0; border-top: 1px solid #eee; }
+        .badge { background: #d9534f; color: white; padding: 2px 8px; border-radius: 10px; font-size: 12px; float: right; }
+    </style>
+</head>
+<body>
+
+    <div id="home" class="page active">
+        <h1>🏪 Community Store Manager</h1>
+        <button class="menu-btn" onclick="showPage('shopkeeper')">Shopkeeper Mode</button>
+        <button class="menu-btn" onclick="showPage('buyer')">Buyer Mode</button>
+        <button class="menu-btn" onclick="showPage('view')">View Mode (Admin)</button>
+    </div>
+
+    <div id="shopkeeper" class="page">
+        <button class="back-btn" onclick="showPage('home')">← Back</button>
+        <h2>Add Inventory</h2>
+        <div id="pin-section">
+            <input type="password" id="pin-input" placeholder="Enter PIN ">
+            <button class="menu-btn" onclick="verifyPin()">Login</button>
+        </div>
+        <div id="add-product-form" style="display:none;">
+            <input type="text" id="p_id" placeholder="Product ID">
+            <input type="text" id="p_name" placeholder="Product Name">
+            <input type="number" id="p_price" placeholder="Price">
+            <input type="number" id="p_qty" placeholder="Stock Quantity">
+            <input type="text" id="p_store" placeholder="Store Name">
+            <input type="text" id="p_storeid" placeholder="Store ID">
+            <input type="text" id="p_loc" placeholder="Location">
+            <input type="text" id="p_phone" placeholder="Phone">
+            <button class="save-btn" onclick="saveToSheet()">Save Product</button>
+        </div>
+    </div>
+
+    <div id="buyer" class="page">
+        <button class="back-btn" onclick="showPage('home')">← Back</button>
+        <h2>Buyer Search</h2>
+        <input type="text" id="search-input" placeholder="Search products..." onkeyup="searchProducts()">
+        <div id="search-results"></div>
+    </div>
+
+    <div id="view" class="page">
+        <button class="back-btn" onclick="showPage('home')">← Back</button>
+        <h2>Store Dashboard</h2>
+        <input type="text" id="view-store-id" placeholder="Enter Store ID">
+        <button class="menu-btn" onclick="loadStoreData()">Load Data</button>
+        
+        <h3>Inventory List</h3>
+        <div id="store-inventory-list"></div>
+        <hr>
+        <h3 style="color: #d9534f;">Pending Reservations (Individual Items)</h3>
+        <div id="reserved-list"></div>
+    </div>
+
+    <script>
+        const API_URL = 'https://sheetdb.io/api/v1/eygunwejisllg';
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        function verifyPin() {
+            if(document.getElementById('pin-input').value === '1234') {
+                document.getElementById('pin-section').style.display = 'none';
+                document.getElementById('add-product-form').style.display = 'block';
+            } else { alert("Wrong PIN"); }
+        }
+
+        async function saveToSheet() {
+            const data = {
+                product_id: document.getElementById('p_id').value,
+                product_name: document.getElementById('p_name').value,
+                price: document.getElementById('p_price').value,
+                quantity: document.getElementById('p_qty').value,
+                store_name: document.getElementById('p_store').value,
+                store_id: document.getElementById('p_storeid').value,
+                location: document.getElementById('p_loc').value,
+                phone_number: document.getElementById('p_phone').value,
+                reserved_quantity: 0
+            };
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ data: [data] })
+            });
+            alert("Added!");
+        }
+
+        async function searchProducts() {
+            const query = document.getElementById('search-input').value;
+            if(!query) return;
+            const res = await fetch(`${API_URL}/search?product_name=${query}`);
+            const results = await res.json();
+            let html = '';
+            results.forEach(item => {
+                html += `<div class="product-card">
+                    <b>${item.product_name}</b> - $${item.price}<br>
+                    Stock: ${item.quantity} | ${item.store_name}<br>
+                    <button class="reserve-btn" onclick="reserveItem('${item.product_id}', ${item.reserved_quantity}, ${item.quantity})">Reserve</button>
+                </div>`;
+            });
+            document.getElementById('search-results').innerHTML = html;
+        }
+
+        async function reserveItem(id, curRes, curQty) {
+            if(curQty <= 0) return alert("No stock");
+            await fetch(`${API_URL}/product_id/${id}`, {
+                method: 'PATCH',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ data: { 
+                    reserved_quantity: parseInt(curRes) + 1, 
+                    quantity: parseInt(curQty) - 1 
+                } })
+            });
+            alert("Reserved!");
+            searchProducts();
+        }
+
+        async function loadStoreData() {
+            const sid = document.getElementById('view-store-id').value;
+            const res = await fetch(`${API_URL}/search?store_id=${sid}`);
+            const data = await res.json();
+            
+            let invHtml = '';
+            let resHtml = '';
+            
+            data.forEach(item => {
+                // Inventory
+                invHtml += `
+                <div class="product-card">
+                    <div id="v-${item.product_id}">
+                        <b>${item.product_name}</b> (Qty: ${item.quantity})
+                        <button class="edit-btn" onclick="toggleEdit('${item.product_id}',true)">Edit</button>
+                        <button class="delete-btn" onclick="deleteProd('${item.product_id}')">Del</button>
+                    </div>
+                    <div id="e-${item.product_id}" class="edit-section" style="display:none;">
+                        <input type="text" id="en-${item.product_id}" value="${item.product_name}">
+                        <input type="number" id="eq-${item.product_id}" value="${item.quantity}">
+                        <button class="save-btn" onclick="updateProd('${item.product_id}')">Update</button>
+                    </div>
+                </div>`;
+
+                // SHOW RESERVATIONS INDIVIDUALLY
+                let count = parseInt(item.reserved_quantity);
+                for(let i=0; i < count; i++) {
+                    resHtml += `
+                    <div class="product-card reservation-card">
+                        <span class="badge">RESERVED ITEM</span>
+                        <strong>${item.product_name}</strong><br>
+                        <small>Product ID: ${item.product_id}</small>
+                        <button class="sold-btn" onclick="markSoldOne('${item.product_id}', ${count})">Mark This Unit as SOLD</button>
+                    </div>`;
+                }
+            });
+            document.getElementById('store-inventory-list').innerHTML = invHtml;
+            document.getElementById('reserved-list').innerHTML = resHtml || 'No reservations.';
+        }
+
+        function toggleEdit(id, show) {
+            document.getElementById(`v-${id}`).style.display = show ? 'none' : 'block';
+            document.getElementById(`e-${id}`).style.display = show ? 'block' : 'none';
+        }
+
+        async function updateProd(id) {
+            const n = document.getElementById(`en-${id}`).value;
+            const q = document.getElementById(`eq-${id}`).value;
+            await fetch(`${API_URL}/product_id/${id}`, {
+                method: 'PATCH',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ data: { product_name: n, quantity: q } })
+            });
+            loadStoreData();
+        }
+
+        async function markSoldOne(id, currentTotalReserved) {
+            // Decreases the total reserved count by exactly 1
+            await fetch(`${API_URL}/product_id/${id}`, {
+                method: 'PATCH',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ data: { 
+                    reserved_quantity: parseInt(currentTotalReserved) - 1 
+                } })
+            });
+            loadStoreData();
+        }
+
+        async function deleteProd(id) {
+            if(confirm("Delete?")) {
+                await fetch(`${API_URL}/product_id/${id}`, { method: 'DELETE' });
+                loadStoreData();
+            }
+        }
+    </script>
+</body>
+</html>
